@@ -92,8 +92,44 @@ class AudiusApiService {
     return hasil.where((lagu) => lagu.genre == genre).toList();
   }
 
-  /// Proses pengambilan data yang dipakai bersama oleh kedua permintaan.
-  Future<List<Song>> _ambil(Uri uri) async {
+  /// Mencari lagu populer dari musisi yang berasal dari sekitar pengguna.
+  ///
+  /// Audius tidak punya parameter lokasi, tetapi setiap musisi bisa mengisi
+  /// kolom `location` di profilnya (misalnya "Jakarta, Indonesia"). Karena
+  /// itu diambil 100 lagu terpopuler, lalu disaring yang kolom lokasi
+  /// musisinya memuat salah satu [namaTempat] (kota, provinsi, atau negara).
+  Future<List<Song>> laguDariLokasi(
+    List<String> namaTempat, {
+    String periode = 'allTime',
+  }) {
+    final kata = namaTempat
+        .map((n) => n.toLowerCase().trim())
+        .where((n) => n.length >= 3)
+        .toSet();
+    if (kata.isEmpty) return Future.value(const []);
+
+    return _ambil(
+      Uri.https(_host, '/v1/tracks/trending', {
+        'app_name': _namaAplikasi,
+        'limit': '100',
+        'time': periode,
+      }),
+      saring: (item) {
+        final pengguna = item['user'] as Map<String, dynamic>?;
+        final lokasi = (pengguna?['location'] as String? ?? '').toLowerCase();
+        return lokasi.isNotEmpty && kata.any(lokasi.contains);
+      },
+    );
+  }
+
+  /// Proses pengambilan data yang dipakai bersama oleh semua permintaan.
+  /// [saring] (opsional) memilih item JSON mentah sebelum diubah menjadi
+  /// [Song], karena beberapa kolom seperti lokasi musisi tidak disimpan
+  /// di model.
+  Future<List<Song>> _ambil(
+    Uri uri, {
+    bool Function(Map<String, dynamic> item)? saring,
+  }) async {
     try {
       // 1. Mengirim permintaan HTTP GET ke server.
       final respons = await http.get(uri).timeout(_batasWaktu);
@@ -121,6 +157,7 @@ class AudiusApiService {
           // agar tidak muncul sebagai lagu yang gagal diputar.
           .where((item) =>
               item['is_streamable'] != false && item['is_stream_gated'] != true)
+          .where((item) => saring == null || saring(item))
           .map(Song.fromAudius)
           .where((lagu) =>
               lagu.urlAudio != null && !_bukanMusik.contains(lagu.genre))

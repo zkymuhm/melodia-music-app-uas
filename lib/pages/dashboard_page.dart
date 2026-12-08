@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/song.dart';
 import '../services/audius_api_service.dart';
+import '../services/lokasi_service.dart';
 import '../services/music_api_service.dart';
 import '../services/rekomendasi_service.dart';
 import '../services/riwayat_service.dart';
@@ -10,6 +11,7 @@ import '../widgets/album_card.dart';
 import '../widgets/glass.dart';
 import '../widgets/state_views.dart';
 import 'now_playing_page.dart';
+import 'sekitar_page.dart';
 
 /// Halaman dashboard: kumpulan baris rekomendasi mendatar yang seluruh
 /// datanya diambil dari API.
@@ -56,6 +58,8 @@ class _DashboardPageState extends State<DashboardPage> {
     _futureIndie = _ambilIndie();
     _suasana = _suasanaSekarang();
     _futureSuasana = _ambilSuasana();
+    // Nama kota terakhir untuk kartu "Populer di Sekitarmu".
+    LokasiService.muatTersimpan();
   }
 
   Future<List<Song>> _ambilIndie() =>
@@ -185,6 +189,11 @@ class _DashboardPageState extends State<DashboardPage> {
                     },
                   ),
                 ),
+                const SizedBox(height: 12),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: _KartuSekitar(),
+                ),
                 const SizedBox(height: 26),
                 _BarisRiwayat(onPilih: _bukaDetail),
                 _BarisIndie(
@@ -292,6 +301,70 @@ class _KartuSorotan extends StatelessWidget {
           ),
           const Icon(Icons.play_circle_fill_rounded, size: 40),
         ],
+      ),
+    );
+  }
+}
+
+/// Kartu pintu masuk ke halaman "Di Sekitarmu". Menampilkan nama kota
+/// terakhir bila lokasi pernah dideteksi.
+class _KartuSekitar extends StatelessWidget {
+  const _KartuSekitar();
+
+  @override
+  Widget build(BuildContext context) {
+    final teks = Theme.of(context).textTheme;
+
+    return GlassPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SekitarPage()),
+      ),
+      child: ValueListenableBuilder<LokasiPengguna?>(
+        valueListenable: LokasiService.terakhir,
+        builder: (context, lokasi, _) {
+          return Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppTheme.aksen.withOpacity(0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.location_on_rounded,
+                    color: AppTheme.aksen),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lokasi == null
+                          ? 'Populer di Sekitarmu'
+                          : 'Populer di ${lokasi.namaSingkat}',
+                      style: teks.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      lokasi == null
+                          ? 'Lihat lagu populer berdasarkan lokasimu'
+                          : 'Tangga lagu ${lokasi.negara} & musisi indie lokal',
+                      style: teks.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+            ],
+          );
+        },
       ),
     );
   }

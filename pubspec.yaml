@@ -41,6 +41,12 @@ dependencies:
   # Versi terakhir yang mendukung Flutter 3.24 (beta.16+ butuh Flutter 3.27).
   just_audio_background: 0.0.1-beta.15
   shared_preferences: ^2.5.3
+  # Membaca lokasi GPS untuk halaman "Di Sekitarmu" (UAS).
+  # Versi 14 butuh Flutter 3.29, jadi dipakai versi 13 (mendukung Dart 3.5).
+  geolocator: ^13.0.1
+  # geolocator_android 4.6.2 ke atas butuh compileSdk 35, sedangkan
+  # Flutter 3.24 memakai compileSdk 34, jadi versinya dikunci.
+  geolocator_android: 4.6.1
 
 dev_dependencies:
   flutter_test:
